@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Febrillet Graph - Gráfico de Ventas Mensuales</title>
+    <!-- Carga de Tailwind CSS para el estilo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de la librería Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        /* Estilos personalizados si fueran necesarios, pero usamos Tailwind */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+        }
+        .container {
+            max-width: 1200px;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="container mx-auto bg-white shadow-xl rounded-2xl p-6 md:p-10">
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-extrabold text-blue-800">📊 Generador de Gráficos de Ventas Mensuales</h1>
+            <p class="text-gray-600 mt-2">Introduce las ventas para cada mes y genera el gráfico en tiempo real.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Columna del Formulario (Datos de Entrada) -->
+            <section class="lg:col-span-1 bg-gray-50 p-6 rounded-xl shadow-inner">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">Datos de Ventas</h2>
+                
+                <form id="salesForm" class="space-y-4">
+                    <!-- Los meses se crearán dinámicamente con JavaScript -->
+                    <div id="inputsContainer" class="space-y-3">
+                        <!-- Ejemplo de un campo estático (los demás serán generados) -->
+                        <div class="flex items-center space-x-2">
+                            <label for="ventaEnero" class="w-1/3 text-sm font-medium text-gray-700">Enero:</label>
+                            <input type="number" id="ventaEnero" name="Enero" value="1500" min="0" 
+                                class="w-2/3 p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150 shadow-sm"
+                                placeholder="Ventas de Enero">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" 
+                        class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition duration-300 shadow-lg transform hover:scale-[1.01]">
+                        Actualizar Gráfico
+                    </button>
+                </form>
+
+                <div id="messageBox" class="mt-4 p-3 text-sm font-medium hidden rounded-lg" role="alert"></div>
+
+            </section>
+
+            <!-- Columna del Gráfico (Salida) -->
+            <section class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg flex flex-col">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">Gráfico de Barras</h2>
+                <div class="relative flex-grow h-[400px] md:h-[500px] lg:h-[600px] w-full">
+                    <!-- El canvas donde Chart.js dibujará el gráfico -->
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Variables globales para el gráfico y la instancia
+        let chartInstance = null;
+        const CHART_ID = 'salesChart';
+        const INPUTS_CONTAINER_ID = 'inputsContainer';
+        const MESSAGE_BOX_ID = 'messageBox';
+
+        // Definición de los meses y datos iniciales
+        const MESES = [
+            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        ];
+        
+        // Datos de ventas iniciales (ejemplo)
+        const INITIAL_SALES = {
+            "Enero": 1500, "Febrero": 1800, "Marzo": 2200, "Abril": 2000, 
+            "Mayo": 2500, "Junio": 2700, "Julio": 2400, "Agosto": 2600, 
+            "Septiembre": 2900, "Octubre": 3100, "Noviembre": 3500, "Diciembre": 4000
+        };
+
+        /**
+         * Inicializa y dibuja el gráfico usando Chart.js
+         * @param {Array<number>} data - Array de números con los valores de ventas.
+         * @param {Array<string>} labels - Array de strings con las etiquetas (meses).
+         */
+        function renderChart(data, labels) {
+            const ctx = document.getElementById(CHART_ID);
+
+            // Si ya existe una instancia del gráfico, la destruimos para redibujar
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            // Creamos una nueva instancia del gráfico
+            chartInstance = new Chart(ctx, {
+                type: 'bar', // Tipo de gráfico: barra
+                data: {
+                    labels: labels, // Los meses
+                    datasets: [{
+                        label: 'Ventas (€/$) Mensuales',
+                        data: data, // Los valores de ventas
+                        backgroundColor: [
+                            '#4A90E2', '#50E3C2', '#F5A623', '#F8E71C', '#BD10E0', '#7ED321',
+                            '#4A90E2', '#50E3C2', '#F5A623', '#F8E71C', '#BD10E0', '#7ED321'
+                        ],
+                        borderColor: '#195B9B',
+                        borderWidth: 1,
+                        borderRadius: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Permitir que el gráfico llene el contenedor
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: '#333'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Rendimiento de Ventas Anuales',
+                            font: { size: 16, weight: 'bold' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Monto de Ventas',
+                                font: { size: 14 }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Meses del Año',
+                                font: { size: 14 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Genera los campos de entrada para cada mes
+         */
+        function createInputFields() {
+            const container = document.getElementById(INPUTS_CONTAINER_ID);
+            container.innerHTML = ''; // Limpiar cualquier contenido existente
+
+            MESES.forEach(mes => {
+                const inputId = `venta${mes}`;
+                const initialValue = INITIAL_SALES[mes] || 0;
+
+                const inputGroup = document.createElement('div');
+                inputGroup.className = 'flex items-center space-x-2';
+                
+                // Label
+                const label = document.createElement('label');
+                label.htmlFor = inputId;
+                label.className = 'w-1/3 text-sm font-medium text-gray-700';
+                label.textContent = mes + ':';
+
+                // Input
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.id = inputId;
+                input.name = mes;
+                input.value = initialValue;
+                input.min = '0';
+                input.required = true;
+                input.className = 'w-2/3 p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150 shadow-sm';
+                input.placeholder = `Ventas de ${mes}`;
+
+                inputGroup.appendChild(label);
+                inputGroup.appendChild(input);
+                container.appendChild(inputGroup);
+            });
+        }
+
+        /**
+         * Maneja el envío del formulario, extrae la data y actualiza el gráfico.
+         * @param {Event} event - El evento de envío del formulario.
+         */
+        function handleFormSubmit(event) {
+            event.preventDefault(); // Prevenir el envío tradicional del formulario
+            
+            const form = event.target;
+            const formData = new FormData(form);
+            
+            const salesData = [];
+            const labels = [];
+            let isValid = true;
+            let totalSales = 0;
+
+            // Iterar sobre los meses para extraer los valores
+            MESES.forEach(mes => {
+                const value = parseFloat(formData.get(mes)) || 0; // Usar 0 si no es un número válido
+                
+                if (isNaN(value) || value < 0) {
+                    isValid = false;
+                    showMessage('Error: Todos los campos deben contener un número positivo.', 'error');
+                    return;
+                }
+
+                salesData.push(value);
+                labels.push(mes);
+                totalSales += value;
+            });
+            
+            if (!isValid) return; // Detener si hay un error de validación
+
+            // 1. Proporcionar la data a la herramienta (Chart.js)
+            renderChart(salesData, labels);
+            
+            // Mostrar mensaje de éxito
+            showMessage(`Gráfico actualizado con éxito. Ventas totales del año: ${totalSales.toLocaleString()}`, 'success');
+        }
+
+        /**
+         * Muestra un mensaje al usuario.
+         * @param {string} message - El texto del mensaje.
+         * @param {'success'|'error'|'info'} type - El tipo de mensaje.
+         */
+        function showMessage(message, type) {
+            const box = document.getElementById(MESSAGE_BOX_ID);
+            box.textContent = message;
+            box.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800', 'bg-blue-100', 'text-blue-800');
+            
+            switch (type) {
+                case 'success':
+                    box.classList.add('bg-green-100', 'text-green-800');
+                    break;
+                case 'error':
+                    box.classList.add('bg-red-100', 'text-red-800');
+                    break;
+                case 'info':
+                default:
+                    box.classList.add('bg-blue-100', 'text-blue-800');
+            }
+        }
+
+
+        // Inicialización de la aplicación al cargar la página
+        window.onload = function() {
+            // 1. Generar todos los campos del formulario
+            createInputFields();
+
+            // 2. Asociar el manejador de envío al formulario
+            const form = document.getElementById('salesForm');
+            form.addEventListener('submit', handleFormSubmit);
+
+            // 3. Renderizar el gráfico inicial con la data por defecto
+            const initialData = MESES.map(mes => INITIAL_SALES[mes] || 0);
+            renderChart(initialData, MESES);
+            
+            showMessage('Bienvenido. Modifica las ventas y presiona "Actualizar Gráfico".', 'info');
+        };
+
+    </script>
+</body>
+</html>
